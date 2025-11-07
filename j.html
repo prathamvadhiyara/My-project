@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AstroVue | Deep Space Photography</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <style>
+        /* Custom Material 3 Dark Theme Variables (Astro-Inspired) */
+        :root {
+            --color-primary: #D0BCFF; /* M3 Primary: Light Purple */
+            --color-on-primary: #381E72;
+            --color-surface: #1C1B1F; /* M3 Surface: Very Dark Gray */
+            --color-on-surface: #E6E1E5;
+            --color-background: #1C1B1F;
+            --color-on-background: #E6E1E5;
+            --color-secondary: #CCC2DC; /* M3 Secondary */
+            --color-outline: #938F99;
+        }
+
+        /* Applying the theme using Tailwind arbitrary values */
+        .bg-surface { background-color: var(--color-surface); }
+        .text-on-surface { color: var(--color-on-surface); }
+        .bg-primary { background-color: var(--color-primary); }
+        .text-on-primary { color: var(--color-on-primary); }
+        .text-primary { color: var(--color-primary); }
+        .border-outline { border-color: var(--color-outline); }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--color-background);
+            color: var(--color-on-background);
+            scroll-behavior: smooth;
+        }
+        /* Custom scrollbar for a sleeker look */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--color-surface); }
+        ::-webkit-scrollbar-thumb { background: #5a4b7a; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6f5d96; }
+
+        /* Modal specific styling for fixed overlay */
+        .modal-overlay {
+            z-index: 100;
+            background-color: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+        }
+        .modal-content {
+            max-height: 90vh; /* Responsive height limit */
+        }
+        
+        /* --- Falling Star Animation CSS Fix --- */
+        @keyframes fall {
+            to {
+                /* Moves stars down across the entire viewport height */
+                transform: translateY(100vh);
+            }
+        }
+
+        .star-layer {
+            position: fixed;
+            top: -50px; /* Start stars slightly above the viewport */
+            width: 1px;
+            height: 1px;
+            background: transparent;
+            z-index: 1; /* Below content, above body background */
+            left: 0; /* Ensures the box-shadow origin starts from the left edge of the viewport */
+        }
+
+        /* Star density and speed variations for depth effect */
+        .stars1 {
+            /* Expanded box-shadow offsets to cover large screen widths (up to ~2000px) */
+            box-shadow: 
+                -400px 10px #FFF, -100px 200px #FFF, 50px 300px #FFF, 250px 100px #FFF, 450px 400px #FFF, 
+                650px 50px #FFF, 850px 350px #FFF, 1050px 150px #FFF, 1250px 250px #FFF, 1450px 450px #FFF, 
+                1650px 20px #FFF, 1850px 220px #FFF, 2050px 370px #FFF, -300px 50px #FFF, 100px 300px #FFF, 
+                900px 50px #FFF, 1400px 200px #FFF, 20px 500px #FFF, 720px 120px #FFF, -200px 450px #FFF;
+            animation: fall 18s linear infinite;
+            opacity: 0.5;
+            width: 1px;
+            height: 1px;
+        }
+
+        .stars2 {
+            /* Expanded box-shadow offsets */
+            box-shadow: 
+                -250px 250px #CCC, 120px 450px #CCC, 450px 50px #CCC, 750px 250px #CCC, 1050px 450px #CCC, 
+                1350px 50px #CCC, 1650px 250px #CCC, 1950px 100px #CCC, -50px 350px #CCC, 800px 150px #CCC;
+            animation: fall 12s linear infinite;
+            opacity: 0.8;
+            width: 2px;
+            height: 2px;
+        }
+
+        .stars3 {
+            /* Expanded box-shadow offsets */
+            box-shadow: 100px 100px #AAA, 400px 400px #AAA, 800px 150px #AAA, 1200px 350px #AAA, 1600px 50px #AAA, -100px 200px #AAA;
+            animation: fall 8s linear infinite;
+            opacity: 1;
+            width: 3px;
+            height: 3px;
+        }
+
+        /* --- Marquee/Infinite Scroll CSS --- */
+        @keyframes marquee {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); } /* Scrolls one full duplicate length */
+        }
+        .marquee-container {
+            overflow: hidden;
+        }
+        .marquee-track {
+            display: flex;
+            animation: marquee 40s linear infinite; /* Adjust duration for speed */
+            width: max-content; /* Allows all cards to sit on one line */
+        }
+        .marquee-track:hover {
+            animation-play-state: paused;
+        }
+        .blog-card-wrapper {
+            flex-shrink: 0; /* Prevents cards from shrinking */
+            width: 300px; /* Fixed width for card consistency */
+            padding: 1rem;
+        }
+
+
+        /* Ensure content is positioned correctly relative to the fixed background */
+        main, footer, header {
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Apply backdrop blur to sections for the frosted glass effect */
+        .frosted-surface {
+            backdrop-filter: blur(2px);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background min-h-screen">
+
+    <div id="star-background">
+        <div class="star-layer stars1"></div>
+        <div class="star-layer stars2"></div>
+        <div class="star-layer stars3"></div>
+    </div>
+    
+    <header class="sticky top-0 z-50 bg-surface/90 frosted-surface shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-black text-primary transition-colors duration-300 hover:text-white">
+                AstroVue
+            </h1>
+            <nav class="hidden md:flex space-x-8 font-medium">
+                <a href="#gallery" class="text-on-surface hover:text-primary transition-colors">Gallery</a>
+                <a href="#vision" class="text-on-surface hover:text-primary transition-colors">Vision</a>
+                <a href="#blog" class="text-on-surface hover:text-primary transition-colors">Blog</a>
+                <a href="#contact" class="text-on-surface hover:text-primary transition-colors">Contact</a>
+            </nav>
+            <button class="hidden md:inline-flex px-6 py-2 bg-primary text-on-primary font-semibold rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105">
+                Start Your Journey
+            </button>
+            <button id="mobile-menu-button" class="md:hidden text-primary p-2 rounded-full hover:bg-surface/50 transition-colors">
+                <i data-lucide="menu" class="w-6 h-6"></i>
+            </button>
+        </div>
+        <div id="mobile-menu" class="hidden md:hidden bg-surface/90 frosted-surface shadow-2xl pb-4">
+            <a href="#gallery" class="block px-4 py-2 text-on-surface hover:bg-primary/20 transition-colors">Gallery</a>
+            <a href="#vision" class="block px-4 py-2 text-on-surface hover:bg-primary/20 transition-colors">Vision</a>
+            <a href="#blog" class="block px-4 py-2 text-on-surface hover:bg-primary/20 transition-colors">Blog</a>
+            <a href="#contact" class="block px-4 py-2 text-on-surface hover:bg-primary/20 transition-colors">Contact</a>
+            <button class="w-[90%] mx-auto block mt-4 px-4 py-2 bg-primary text-on-primary font-semibold rounded-full">
+                Start Your Journey
+            </button>
+        </div>
+    </header>
+
+    <main>
+        <section id="hero" class="relative overflow-hidden pt-20 pb-28 sm:pt-32 sm:pb-40 text-center">
+            <div class="absolute inset-0 z-0 opacity-20 bg-gradient-to-br from-indigo-950 to-purple-950"></div>
+            <div class="relative z-10 max-w-4xl mx-auto px-4">
+                <h2 class="text-6xl sm:text-7xl lg:text-8xl font-extrabold tracking-tight mb-4 text-white drop-shadow-lg">
+                    Witness the Cosmos
+                </h2>
+                <p class="text-xl sm:text-2xl mb-10 font-light text-secondary max-w-2xl mx-auto">
+                    Exploring the profound beauty of nebulae, galaxies, and star clusters through high-resolution astrophotography.
+                </p>
+                <a href="#gallery" class="inline-flex items-center px-8 py-4 bg-primary text-on-primary font-bold text-lg rounded-full shadow-2xl shadow-primary/50 transition-all duration-500 transform hover:scale-105 hover:shadow-primary/80">
+                    View the Collection <i data-lucide="arrow-right" class="w-5 h-5 ml-2"></i>
+                </a>
+            </div>
+            <div class="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/4"></div>
+            <div class="absolute bottom-0 left-0 w-80 h-80 bg-secondary/10 rounded-full blur-[100px] translate-y-1/2 -translate-x-1/4"></div>
+        </section>
+
+        <section id="gallery" class="py-16 sm:py-24 bg-surface/90 frosted-surface">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <h3 class="text-4xl font-bold mb-4 text-primary text-center">Featured Vistas</h3>
+                <p class="text-xl text-on-surface/80 text-center mb-12 max-w-3xl mx-auto">
+                    A curated selection of the universe's most breathtaking structures, rendered in stunning detail.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <div id="card-pillars" class="astro-card bg-[#2a2730] border border-outline/30 rounded-3xl p-6 shadow-2xl transition-all duration-500 hover:shadow-primary/30 hover:scale-[1.01]"
+                         data-title="The Pillars of Creation"
+                         data-type="Emission Nebula"
+                         data-img="https://placehold.co/800x400/381E72/D0BCFF?text=Pillars+of+Creation"
+                         data-description="Located in the Eagle Nebula (M16), these towering columns of interstellar gas and dust are regions where new stars are being born. They were famously photographed by the Hubble Space Telescope and represent a breathtaking cosmic nursery, illuminated by the intense radiation from young, hot stars."
+                         data-distance="6,500 ly"
+                         data-exposure="120h"
+                         data-source="Hubble/JWST"
+                         data-palette="SHO">
+                        <div class="w-full h-48 bg-purple-900/50 rounded-2xl mb-4 overflow-hidden relative">
+                            <img src="https://placehold.co/800x400/381E72/D0BCFF?text=Orion+Nebula" onerror="this.src='https://placehold.co/800x400/381E72/D0BCFF?text=Orion+Nebula'" alt="Orion Nebula" class="w-full h-full object-cover">
+                            <span class="absolute top-3 right-3 bg-primary/90 text-on-primary text-xs font-bold px-3 py-1 rounded-full">Nebula</span>
+                        </div>
+                        <h4 class="text-2xl font-semibold mb-2 text-white">The Pillars of Creation</h4>
+                        <p class="text-on-surface/70 mb-4">
+                            A stunning view within the Eagle Nebula, showcasing dense cosmic dust and gas.
+                        </p>
+                        <button class="explore-details-btn px-4 py-2 border border-primary text-primary font-medium rounded-full hover:bg-primary/10 transition-colors" data-card-id="card-pillars">
+                            Explore Details
+                        </button>
+                    </div>
+
+                    <div id="card-andromeda" class="astro-card bg-[#2a2730] border border-outline/30 rounded-3xl p-6 shadow-2xl transition-all duration-500 hover:shadow-primary/30 hover:scale-[1.01]"
+                         data-title="Andromeda Galaxy (M31)"
+                         data-type="Spiral Galaxy"
+                         data-img="https://placehold.co/800x400/1E3A8A/D0BCFF?text=Andromeda+Galaxy"
+                         data-description="The largest galaxy in our Local Group, Andromeda is approximately $2.5$ million light-years from Earth. It contains about one trillion stars and is currently on a collision course with our Milky Way, expected to merge in about $4.5$ billion years."
+                         data-distance="2.5 Mly"
+                         data-exposure="50h"
+                         data-source="Kitt Peak"
+                         data-palette="LRGB">
+                        <div class="w-full h-48 bg-blue-900/50 rounded-2xl mb-4 overflow-hidden relative">
+                            <img src="https://placehold.co/800x400/1E3A8A/D0BCFF?text=Andromeda+Galaxy" onerror="this.src='https://placehold.co/800x400/1E3A8A/D0BCFF?text=Andromeda+Galaxy'" alt="Andromeda Galaxy" class="w-full h-full object-cover">
+                            <span class="absolute top-3 right-3 bg-primary/90 text-on-primary text-xs font-bold px-3 py-1 rounded-full">Galaxy</span>
+                        </div>
+                        <h4 class="text-2xl font-semibold mb-2 text-white">Andromeda Galaxy (M31)</h4>
+                        <p class="text-on-surface/70 mb-4">
+                            Our nearest galactic neighbor, a stunning spiral containing over a trillion stars.
+                        </p>
+                        <button class="explore-details-btn px-4 py-2 border border-primary text-primary font-medium rounded-full hover:bg-primary/10 transition-colors" data-card-id="card-andromeda">
+                            Explore Details
+                        </button>
+                    </div>
+
+                    <div id="card-pleiades" class="astro-card bg-[#2a2730] border border-outline/30 rounded-3xl p-6 shadow-2xl transition-all duration-500 hover:shadow-primary/30 hover:scale-[1.01]"
+                         data-title="The Pleiades (M45)"
+                         data-type="Open Star Cluster"
+                         data-img="https://placehold.co/800x400/651A31/D0BCFF?text=Pleiades+Cluster"
+                         data-description="Also known as the Seven Sisters, this open star cluster is one of the nearest to Earth and is the most obvious cluster to the naked eye in the night sky. The bluish reflection nebulosity surrounding the brightest stars is dust reflecting the starlight."
+                         data-distance="440 ly"
+                         data-exposure="15h"
+                         data-source="RASA 8"
+                         data-palette="Broadband">
+                        <div class="w-full h-48 bg-yellow-900/50 rounded-2xl mb-4 overflow-hidden relative">
+                            <img src="https://placehold.co/800x400/651A31/D0BCFF?text=Pleiades+Cluster" onerror="this.src='https://placehold.co/800x400/651A31/D0BCFF?text=Pleiades+Cluster'" alt="Pleiades Cluster" class="w-full h-full object-cover">
+                            <span class="absolute top-3 right-3 bg-primary/90 text-on-primary text-xs font-bold px-3 py-1 rounded-full">Cluster</span>
+                        </div>
+                        <h4 class="text-2xl font-semibold mb-2 text-white">The Pleiades (M45)</h4>
+                        <p class="text-on-surface/70 mb-4">
+                            A stunning open star cluster surrounded by subtle reflection nebulosity.
+                        </p>
+                        <button class="explore-details-btn px-4 py-2 border border-primary text-primary font-medium rounded-full hover:bg-primary/10 transition-colors" data-card-id="card-pleiades">
+                            Explore Details
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <section id="vision" class="py-16 sm:py-24">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <div class="lg:order-2">
+                    <span class="text-sm font-semibold text-primary uppercase tracking-wider mb-2 block">Our Mission</span>
+                    <h3 class="text-4xl font-bold mb-6 text-white">
+                        Bringing the Deep Field Closer to Home
+                    </h3>
+                    <p class="text-on-surface/70 mb-6 text-lg">
+                        AstroVue was founded on the belief that the universe should be accessible to everyone. We utilize cutting-edge imaging techniques and composite processing to reveal structures otherwise invisible to the naked eye. Our work transcends mere observation; it’s an artistic interpretation of cosmic forces.
+                    </p>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <i data-lucide="camera" class="w-6 h-6 mr-3 text-primary flex-shrink-0 mt-1"></i>
+                            <span class="text-on-surface">Ultra-high resolution imaging from remote observatories.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i data-lucide="sparkles" class="w-6 h-6 mr-3 text-primary flex-shrink-0 mt-1"></i>
+                            <span class="text-on-surface">Artistic and scientifically accurate color palettes.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i data-lucide="globe" class="w-6 h-6 mr-3 text-primary flex-shrink-0 mt-1"></i>
+                            <span class="text-on-surface">Global community of professional and amateur astronomers.</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="lg:order-1 relative p-4 bg-primary/10 rounded-3xl shadow-2xl">
+                    <img src="https://placehold.co/600x450/30197D/CCC2DC?text=Cosmic+Art+Vision" onerror="this.src='https://placehold.co/600x450/30197D/CCC2DC?text=Cosmic+Art+Vision'" alt="Vision Illustration" class="w-full rounded-2xl shadow-xl transform transition-transform duration-700 hover:scale-[1.02] hover:rotate-1">
+                    <div class="absolute bottom-0 right-0 p-4 rounded-tl-3xl bg-surface/80 backdrop-blur-sm text-sm text-primary font-semibold">
+                        #BeyondTheHorizon
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="blog" class="py-16 sm:py-24">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12">
+                <h3 class="text-4xl font-bold mb-4 text-primary text-center">Cosmic Chronicles</h3>
+                <p class="text-xl text-on-surface/80 text-center max-w-3xl mx-auto">
+                    Insights, tutorials, and deep dives into the science and art of astrophotography.
+                </p>
+            </div>
+
+            <div class="marquee-container">
+                <div class="marquee-track">
+                    
+                    <div id="blog-stacking" class="blog-card-wrapper">
+                        <div class="bg-surface/70 hover:bg-surface border border-primary/20 rounded-3xl p-4 shadow-xl transition-all duration-300 transform hover:scale-[1.02]"
+                             data-post-title="Mastering Image Stacking: The Core of Astro-Processing"
+                             data-post-author="Dr. Elara Vess"
+                             data-post-date="October 1, 2025"
+                             data-post-content="Image stacking, or 'integration,' is the fundamental technique that transforms hundreds of short, noisy exposures into a single, clean, deep-space image. We walk through setting up software like DeepSkyStacker or PixInsight to calibrate and combine your light, dark, flat, and bias frames. This process massively improves the signal-to-noise ratio, revealing faint structures like spiral arms and delicate nebulosity that are otherwise invisible. Learn to reject bad frames and optimize your final result for the sharpest possible detail."
+                        >
+                            <img src="https://placehold.co/300x150/4B0082/D0BCFF?text=Astro+Stacking" onerror="this.src='https://placehold.co/300x150/4B0082/D0BCFF?text=Astro+Stacking'" alt="Stacking Tutorial" class="w-full h-32 object-cover rounded-xl mb-4">
+                            <h4 class="text-xl font-semibold mb-2 text-white">Mastering Image Stacking</h4>
+                            <p class="text-on-surface/70 text-sm mb-4 line-clamp-3">
+                                Learn the critical steps to process deep space data, reducing noise and revealing hidden detail through successful integration.
+                            </p>
+                            <button class="read-post-btn text-sm text-primary font-medium flex items-center hover:text-white transition-colors" data-card-id="blog-stacking">
+                                Read Post <i data-lucide="chevron-right" class="w-4 h-4 ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="blog-narrowband" class="blog-card-wrapper">
+                        <div class="bg-surface/70 hover:bg-surface border border-primary/20 rounded-3xl p-4 shadow-xl transition-all duration-300 transform hover:scale-[1.02]"
+                             data-post-title="The Power of Narrowband: Coloring the Invisible"
+                             data-post-author="Jules Orion"
+                             data-post-date="September 15, 2025"
+                             data-post-content="Narrowband imaging revolutionized amateur astrophotography by allowing us to capture images even under heavy light pollution. By isolating specific wavelengths of light emitted by ionized gases (Hydrogen-alpha, Oxygen III, Sulfur II), we can create stunning, false-color compositions like the Hubble Palette. This post dives into the science behind these filters and how to map the data to the RGB color space for maximum impact."
+                        >
+                            <img src="https://placehold.co/300x150/065F46/CCC2DC?text=Narrowband+Palette" onerror="this.src='https://placehold.co/300x150/065F46/CCC2DC?text=Narrowband+Palette'" alt="Narrowband Filters" class="w-full h-32 object-cover rounded-xl mb-4">
+                            <h4 class="text-xl font-semibold mb-2 text-white">The Power of Narrowband</h4>
+                            <p class="text-on-surface/70 text-sm mb-4 line-clamp-3">
+                                Discover how H-alpha, OIII, and SII filters cut through light pollution to isolate specific wavelengths of light.
+                            </p>
+                            <button class="read-post-btn text-sm text-primary font-medium flex items-center hover:text-white transition-colors" data-card-id="blog-narrowband">
+                                Read Post <i data-lucide="chevron-right" class="w-4 h-4 ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="blog-telescope" class="blog-card-wrapper">
+                        <div class="bg-surface/70 hover:bg-surface border border-primary/20 rounded-3xl p-4 shadow-xl transition-all duration-300 transform hover:scale-[1.02]"
+                             data-post-title="Choosing Your First Scope: Refractors vs. Reflectors"
+                             data-post-author="Astro Sam"
+                             data-post-date="August 28, 2025"
+                             data-post-content="The journey into astrophotography starts with the right gear. We compare the benefits of refractors (crisp, wide-field images) against reflectors (large aperture, budget-friendly). We also cover the critical importance of a sturdy equatorial mount for long exposures and discuss focal ratio—the key to capturing faint deep-sky objects efficiently. Get started without breaking the bank!"
+                        >
+                            <img src="https://placehold.co/300x150/1F2937/D0BCFF?text=Telescope+Gear" onerror="this.src='https://placehold.co/300x150/1F2937/D0BCFF?text=Telescope+Gear'" alt="Telescope Gear" class="w-full h-32 object-cover rounded-xl mb-4">
+                            <h4 class="text-xl font-semibold mb-2 text-white">Choosing Your First Scope</h4>
+                            <p class="text-on-surface/70 text-sm mb-4 line-clamp-3">
+                                A comprehensive guide to selecting the perfect telescope and mount combination for deep space photography beginners.
+                            </p>
+                            <button class="read-post-btn text-sm text-primary font-medium flex items-center hover:text-white transition-colors" data-card-id="blog-telescope">
+                                Read Post <i data-lucide="chevron-right" class="w-4 h-4 ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="blog-nebula" class="blog-card-wrapper">
+                        <div class="bg-surface/70 hover:bg-surface border border-primary/20 rounded-3xl p-4 shadow-xl transition-all duration-300 transform hover:scale-[1.02]"
+                             data-post-title="The Physics of Color: What Makes Nebulae Red?"
+                             data-post-author="Astro Sam"
+                             data-post-date="August 10, 2025"
+                             data-post-content="Why are emission nebulae, like the famous Orion Nebula, often dominated by deep crimson? This color is the signature of ionized hydrogen. When high-energy radiation from nearby hot, young stars strips the electron from a hydrogen atom, and the electron recombines with the nucleus, it emits light at a very specific wavelength (H-alpha, 656.3 nm)—which we perceive as red. We explore the elemental signatures that create the universe's breathtaking color palette."
+                        >
+                            <img src="https://placehold.co/300x150/7F1D1D/CCC2DC?text=H-Alpha+Red" onerror="this.src='https://placehold.co/300x150/7F1D1D/CCC2DC?text=H-Alpha+Red'" alt="Nebula Science" class="w-full h-32 object-cover rounded-xl mb-4">
+                            <h4 class="text-xl font-semibold mb-2 text-white">What Makes Nebulae Red?</h4>
+                            <p class="text-on-surface/70 text-sm mb-4 line-clamp-3">
+                                Explore the science behind the colors: the ionization of hydrogen and other elements that create celestial rainbows.
+                            </p>
+                            <button class="read-post-btn text-sm text-primary font-medium flex items-center hover:text-white transition-colors" data-card-id="blog-nebula">
+                                Read Post <i data-lucide="chevron-right" class="w-4 h-4 ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="blog-stacking-dup" class="blog-card-wrapper">
+                        <div class="bg-surface/70 hover:bg-surface border border-primary/20 rounded-3xl p-4 shadow-xl transition-all duration-300 transform hover:scale-[1.02]"
+                             data-post-title="Mastering Image Stacking: The Core of Astro-Processing"
+                             data-post-author="Dr. Elara Vess"
+                             data-post-date="October 1, 2025"
+                             data-post-content="Image stacking, or 'integration,' is the fundamental technique that transforms hundreds of short, noisy exposures into a single, clean, deep-space image. We walk through setting up software like DeepSkyStacker or PixInsight to calibrate and combine your light, dark, flat, and bias frames. This process massively improves the signal-to-noise ratio, revealing faint structures like spiral arms and delicate nebulosity that are otherwise invisible. Learn to reject bad frames and optimize your final result for the sharpest possible detail."
+                        >
+                            <img src="https://placehold.co/300x150/4B0082/D0BCFF?text=Astro+Stacking" onerror="this.src='https://placehold.co/300x150/4B0082/D0BCFF?text=Astro+Stacking'" alt="Stacking Tutorial" class="w-full h-32 object-cover rounded-xl mb-4">
+                            <h4 class="text-xl font-semibold mb-2 text-white">Mastering Image Stacking</h4>
+                            <p class="text-on-surface/70 text-sm mb-4 line-clamp-3">
+                                Learn the critical steps to process deep space data, reducing noise and revealing hidden detail through successful integration.
+                            </p>
+                            <button class="read-post-btn text-sm text-primary font-medium flex items-center hover:text-white transition-colors" data-card-id="blog-stacking-dup">
+                                Read Post <i data-lucide="chevron-right" class="w-4 h-4 ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="blog-narrowband-dup" class="blog-card-wrapper">
+                        <div class="bg-surface/70 hover:bg-surface border border-primary/20 rounded-3xl p-4 shadow-xl transition-all duration-300 transform hover:scale-[1.02]"
+                             data-post-title="The Power of Narrowband: Coloring the Invisible"
+                             data-post-author="Jules Orion"
+                             data-post-date="September 15, 2025"
+                             data-post-content="Narrowband imaging revolutionized amateur astrophotography by allowing us to capture images even under heavy light pollution. By isolating specific wavelengths of light emitted by ionized gases (Hydrogen-alpha, Oxygen III, Sulfur II), we can create stunning, false-color compositions like the Hubble Palette. This post dives into the science behind these filters and how to map the data to the RGB color space for maximum impact."
+                        >
+                            <img src="https://placehold.co/300x150/065F46/CCC2DC?text=Narrowband+Palette" onerror="this.src='https://placehold.co/300x150/065F46/CCC2DC?text=Narrowband+Palette'" alt="Narrowband Filters" class="w-full h-32 object-cover rounded-xl mb-4">
+                            <h4 class="text-xl font-semibold mb-2 text-white">The Power of Narrowband</h4>
+                            <p class="text-on-surface/70 text-sm mb-4 line-clamp-3">
+                                Discover how H-alpha, OIII, and SII filters cut through light pollution to isolate specific wavelengths of light.
+                            </p>
+                            <button class="read-post-btn text-sm text-primary font-medium flex items-center hover:text-white transition-colors" data-card-id="blog-narrowband-dup">
+                                Read Post <i data-lucide="chevron-right" class="w-4 h-4 ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="blog-telescope-dup" class="blog-card-wrapper">
+                        <div class="bg-surface/70 hover:bg-surface border border-primary/20 rounded-3xl p-4 shadow-xl transition-all duration-300 transform hover:scale-[1.02]"
+                             data-post-title="Choosing Your First Scope: Refractors vs. Reflectors"
+                             data-post-author="Astro Sam"
+                             data-post-date="August 28, 2025"
+                             data-post-content="The journey into astrophotography starts with the right gear. We compare the benefits of refractors (crisp, wide-field images) against reflectors (large aperture, budget-friendly). We also cover the critical importance of a sturdy equatorial mount for long exposures and discuss focal ratio—the key to capturing faint deep-sky objects efficiently. Get started without breaking the bank!"
+                        >
+                            <img src="https://placehold.co/300x150/1F2937/D0BCFF?text=Telescope+Gear" onerror="this.src='https://placehold.co/300x150/1F2937/D0BCFF?text=Telescope+Gear'" alt="Telescope Gear" class="w-full h-32 object-cover rounded-xl mb-4">
+                            <h4 class="text-xl font-semibold mb-2 text-white">Choosing Your First Scope</h4>
+                            <p class="text-on-surface/70 text-sm mb-4 line-clamp-3">
+                                A comprehensive guide to selecting the perfect telescope and mount combination for deep space photography beginners.
+                            </p>
+                            <button class="read-post-btn text-sm text-primary font-medium flex items-center hover:text-white transition-colors" data-card-id="blog-telescope-dup">
+                                Read Post <i data-lucide="chevron-right" class="w-4 h-4 ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="blog-nebula-dup" class="blog-card-wrapper">
+                        <div class="bg-surface/70 hover:bg-surface border border-primary/20 rounded-3xl p-4 shadow-xl transition-all duration-300 transform hover:scale-[1.02]"
+                             data-post-title="The Physics of Color: What Makes Nebulae Red?"
+                             data-post-author="Astro Sam"
+                             data-post-date="August 10, 2025"
+                             data-post-content="Why are emission nebulae, like the famous Orion Nebula, often dominated by deep crimson? This color is the signature of ionized hydrogen. When high-energy radiation from nearby hot, young stars strips the electron from a hydrogen atom, and the electron recombines with the nucleus, it emits light at a very specific wavelength (H-alpha, 656.3 nm)—which we perceive as red. We explore the elemental signatures that create the universe's breathtaking color palette."
+                        >
+                            <img src="https://placehold.co/300x150/7F1D1D/CCC2DC?text=H-Alpha+Red" onerror="this.src='https://placehold.co/300x150/7F1D1D/CCC2DC?text=H-Alpha+Red'" alt="Nebula Science" class="w-full h-32 object-cover rounded-xl mb-4">
+                            <h4 class="text-xl font-semibold mb-2 text-white">What Makes Nebulae Red?</h4>
+                            <p class="text-on-surface/70 text-sm mb-4 line-clamp-3">
+                                Explore the science behind the colors: the ionization of hydrogen and other elements that create celestial rainbows.
+                            </p>
+                            <button class="read-post-btn text-sm text-primary font-medium flex items-center hover:text-white transition-colors" data-card-id="blog-nebula-dup">
+                                Read Post <i data-lucide="chevron-right" class="w-4 h-4 ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+        </section>
+
+
+        <a href="contact.html" class="fixed bottom-6 right-6 z-50 p-4 rounded-full bg-primary text-on-primary shadow-2xl shadow-primary/70 transition-all duration-300 transform hover:scale-110" aria-label="Contact Us">
+            <i data-lucide="mail" class="w-7 h-7"></i>
+        </a>
+    </main>
+
+    <footer id="contact" class="bg-surface/90 frosted-surface pt-12 pb-8 border-t border-outline/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h5 class="text-3xl font-bold mb-4 text-white">Join the Stargazer Community</h5>
+            <p class="text-on-surface/60 mb-8 max-w-xl mx-auto">
+                Connect with us for partnerships, support, or to subscribe to our weekly deep space images and tutorials.
+            </p>
+            
+            <a href="contact.html" 
+               class="inline-block px-8 py-3 bg-primary text-on-primary font-semibold rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105">
+                Contact Us
+            </a>
+
+            <div class="mt-12 border-t border-outline/20 pt-6">
+                <p class="text-on-surface/50 text-sm">&copy; 2025 AstroVue. All rights reserved. | Built with M3 & Tailwind.</p>
+            </div>
+        </div>
+    </footer>
+
+    <div id="details-modal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center p-4">
+        <div class="modal-content bg-surface/90 rounded-3xl w-full max-w-4xl overflow-y-auto transform transition-all duration-300 shadow-2xl border border-primary/20">
+            <div class="p-4 flex justify-end sticky top-0 bg-surface/80 backdrop-blur-sm z-10 rounded-t-3xl">
+                <button id="close-modal-btn" class="p-2 rounded-full text-primary hover:bg-primary/10 transition-colors" aria-label="Close details">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            
+            <div class="px-6 pb-6 sm:px-10 sm:pb-10">
+                <div class="w-full h-64 sm:h-96 bg-gray-800 rounded-xl mb-6 overflow-hidden">
+                    <img id="modal-image" src="" alt="Cosmic Image" class="w-full h-full object-cover">
+                </div>
+
+                <div class="flex items-center space-x-4 mb-4">
+                    <h3 id="modal-title" class="text-4xl font-extrabold text-white"></h3>
+                    <span id="modal-type" class="text-sm font-bold text-on-primary bg-primary rounded-full px-3 py-1"></span>
+                </div>
+                
+                <p id="modal-description" class="text-on-surface/80 text-lg leading-relaxed"></p>
+
+                <div class="mt-8 pt-6 border-t border-outline/30 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                    <div>
+                        <p id="modal-distance" class="text-2xl font-bold text-primary">--</p>
+                        <p class="text-sm text-on-surface/70">Light Years Away</p>
+                    </div>
+                    <div>
+                        <p id="modal-exposure" class="text-2xl font-bold text-primary">--</p>
+                        <p class="text-sm text-on-surface/70">Exposure Time</p>
+                    </div>
+                    <div>
+                        <p id="modal-source" class="text-2xl font-bold text-primary">--</p>
+                        <p class="text-sm text-on-surface/70">Primary Source</p>
+                    </div>
+                    <div>
+                        <p id="modal-palette" class="text-2xl font-bold text-primary">--</p>
+                        <p class="text-sm text-on-surface/70">Filter Palette</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    
+    <div id="blog-modal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center p-4">
+        <div class="modal-content bg-surface/90 rounded-3xl w-full max-w-4xl overflow-y-auto transform transition-all duration-300 shadow-2xl border border-primary/20">
+            <div class="p-4 flex justify-end sticky top-0 bg-surface/80 backdrop-blur-sm z-10 rounded-t-3xl">
+                <button id="close-blog-modal-btn" class="p-2 rounded-full text-primary hover:bg-primary/10 transition-colors" aria-label="Close blog post">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            
+            <div class="px-6 pb-6 sm:px-10 sm:pb-10">
+                <div class="mb-6">
+                    <h3 id="blog-modal-title" class="text-4xl font-extrabold text-white mb-2"></h3>
+                    <div class="flex space-x-4 text-sm text-on-surface/70">
+                        <span id="blog-modal-author" class="flex items-center"><i data-lucide="user" class="w-4 h-4 mr-1 text-primary"></i> --</span>
+                        <span id="blog-modal-date" class="flex items-center"><i data-lucide="calendar" class="w-4 h-4 mr-1 text-primary"></i> --</span>
+                    </div>
+                </div>
+
+                <div id="blog-modal-image-container" class="w-full h-64 sm:h-96 bg-gray-800 rounded-xl mb-8 overflow-hidden">
+                    <img id="blog-modal-image" src="" alt="Blog Post Image" class="w-full h-full object-cover">
+                </div>
+                
+                <p id="blog-modal-content" class="text-on-surface text-lg leading-relaxed whitespace-pre-wrap"></p>
+
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Render Lucide Icons
+            lucide.createIcons();
+
+            // --- Mobile Menu Logic ---
+            const menuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+
+            function toggleMobileMenu() {
+                mobileMenu.classList.toggle('hidden');
+                // Change icon from 'menu' to 'x' when open
+                const icon = menuButton.querySelector('svg');
+                if (mobileMenu.classList.contains('hidden')) {
+                    icon.outerHTML = lucide.createIcons()['menu'].toMarkup();
+                } else {
+                    icon.outerHTML = lucide.createIcons()['x'].toMarkup();
+                }
+                // Re-render icons inside the updated button element
+                lucide.createIcons();
+            }
+
+            menuButton.addEventListener('click', toggleMobileMenu);
+
+            // Close mobile menu when a link is clicked
+            mobileMenu.querySelectorAll('a').forEach(link => {
+                link.addEventListener('click', toggleMobileMenu);
+            });
+
+
+            // --- GALLERY Modal Logic ---
+            const galleryModal = document.getElementById('details-modal');
+            const closeGalleryModalBtn = document.getElementById('close-modal-btn');
+            
+            const modalTitle = document.getElementById('modal-title');
+            const modalType = document.getElementById('modal-type');
+            const modalImage = document.getElementById('modal-image');
+            const modalDescription = document.getElementById('modal-description');
+            
+            const modalDistance = document.getElementById('modal-distance');
+            const modalExposure = document.getElementById('modal-exposure');
+            const modalSource = document.getElementById('modal-source');
+            const modalPalette = document.getElementById('modal-palette');
+            
+            const exploreButtons = document.querySelectorAll('.explore-details-btn');
+
+            function showGalleryModal(cardElement) {
+                // Populate primary modal content
+                modalTitle.textContent = cardElement.getAttribute('data-title');
+                modalType.textContent = cardElement.getAttribute('data-type');
+                modalImage.src = cardElement.getAttribute('data-img');
+                modalImage.alt = cardElement.getAttribute('data-title');
+                modalDescription.innerHTML = cardElement.getAttribute('data-description');
+
+                // Populate dynamic technical details
+                modalDistance.textContent = cardElement.getAttribute('data-distance');
+                modalExposure.textContent = cardElement.getAttribute('data-exposure');
+                modalSource.textContent = cardElement.getAttribute('data-source');
+                modalPalette.textContent = cardElement.getAttribute('data-palette');
+
+                // Show the modal
+                galleryModal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden'; // Prevent background scrolling
+            }
+
+            function closeGalleryModal() {
+                galleryModal.classList.add('hidden');
+                document.body.style.overflow = ''; // Restore background scrolling
+            }
+
+            // Attach listeners to all explore buttons
+            exploreButtons.forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const cardId = e.currentTarget.getAttribute('data-card-id');
+                    const cardElement = document.getElementById(cardId);
+                    if (cardElement) {
+                        showGalleryModal(cardElement);
+                    }
+                });
+            });
+
+            closeGalleryModalBtn.addEventListener('click', closeGalleryModal);
+
+            // --- BLOG Modal Logic (NEW) ---
+            const blogModal = document.getElementById('blog-modal');
+            const closeBlogModalBtn = document.getElementById('close-blog-modal-btn');
+            
+            const blogModalTitle = document.getElementById('blog-modal-title');
+            const blogModalAuthor = document.getElementById('blog-modal-author');
+            const blogModalDate = document.getElementById('blog-modal-date');
+            const blogModalContent = document.getElementById('blog-modal-content');
+            const blogModalImage = document.getElementById('blog-modal-image');
+
+            const readPostButtons = document.querySelectorAll('.read-post-btn');
+
+            function showBlogModal(dataElement) {
+                const title = dataElement.getAttribute('data-post-title');
+                const author = dataElement.getAttribute('data-post-author');
+                const date = dataElement.getAttribute('data-post-date');
+                const content = dataElement.getAttribute('data-post-content');
+                
+                // Get the image URL from the <img> tag inside the data element
+                const imgElement = dataElement.querySelector('img');
+                const imgUrl = imgElement ? imgElement.src : 'https://placehold.co/800x400/1C1B1F/D0BCFF?text=AstroVue+Blog';
+
+                blogModalTitle.textContent = title;
+                blogModalAuthor.innerHTML = `<i data-lucide="user" class="w-4 h-4 mr-1 text-primary"></i> ${author}`;
+                blogModalDate.innerHTML = `<i data-lucide="calendar" class="w-4 h-4 mr-1 text-primary"></i> ${date}`;
+                blogModalContent.textContent = content;
+                blogModalImage.src = imgUrl; // Set the image source for the modal
+                
+                // Re-render icons after setting innerHTML
+                lucide.createIcons();
+
+                // Show the modal
+                blogModal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden'; // Prevent background scrolling
+            }
+
+            function closeBlogModal() {
+                blogModal.classList.add('hidden');
+                document.body.style.overflow = ''; // Restore background scrolling
+            }
+
+            // Attach listeners to all read post buttons
+            readPostButtons.forEach(button => {
+                button.addEventListener('click', (e) => {
+                    // Find the immediate parent div that holds the data attributes
+                    const dataElement = e.currentTarget.closest('[data-post-title]');
+                    if (dataElement) {
+                        showBlogModal(dataElement);
+                    }
+                });
+            });
+
+            closeBlogModalBtn.addEventListener('click', closeBlogModal);
+
+
+            // --- Universal Modal Closing Logic (For ESC and Backdrop clicks) ---
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    if (!galleryModal.classList.contains('hidden')) {
+                        closeGalleryModal();
+                    }
+                    if (!blogModal.classList.contains('hidden')) {
+                        closeBlogModal();
+                    }
+                }
+            });
+            
+            galleryModal.addEventListener('click', (e) => {
+                if (e.target === galleryModal) { closeGalleryModal(); }
+            });
+
+            blogModal.addEventListener('click', (e) => {
+                if (e.target === blogModal) { closeBlogModal(); }
+            });
+
+        });
+    </script>
+</body>
+</html>

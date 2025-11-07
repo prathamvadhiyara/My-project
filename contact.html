@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AstroVue | Contact Us</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <style>
+        /* Custom Material 3 Dark Theme Variables (Astro-Inspired) */
+        :root {
+            --color-primary: #D0BCFF; /* M3 Primary: Light Purple */
+            --color-on-primary: #381E72;
+            --color-surface: #1C1B1F; /* M3 Surface: Very Dark Gray */
+            --color-on-surface: #E6E1E5;
+            --color-background: #1C1B1F;
+            --color-on-background: #E6E1E5;
+            --color-secondary: #CCC2DC; /* M3 Secondary */
+            --color-outline: #938F99;
+        }
+
+        /* Applying the theme using Tailwind arbitrary values */
+        .bg-surface { background-color: var(--color-surface); }
+        .text-on-surface { color: var(--color-on-surface); }
+        .bg-primary { background-color: var(--color-primary); }
+        .text-on-primary { color: var(--color-on-primary); }
+        .text-primary { color: var(--color-primary); }
+        .border-outline { border-color: var(--color-outline); }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--color-background);
+            color: var(--color-on-background);
+            scroll-behavior: smooth;
+        }
+        .frosted-surface {
+            backdrop-filter: blur(2px);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <header class="bg-surface/90 frosted-surface shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-black text-primary transition-colors duration-300 hover:text-white">
+                AstroVue
+            </h1>
+            <nav>
+                <a href="new.html" class="px-4 py-2 text-on-surface hover:text-primary transition-colors flex items-center">
+                    <i data-lucide="home" class="w-5 h-5 mr-2"></i> Back to Home
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="py-16 sm:py-24">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-5xl font-extrabold text-white mb-4">Deep Space Contact Form</h2>
+                <p class="text-xl text-on-surface/70">
+                    Submit your detailed query. We aim to respond within 24 standard earth hours.
+                </p>
+            </div>
+                            
+            <form action="contact_submit.php" method="POST" class="bg-surface/70 border border-outline/30 rounded-3xl p-8 md:p-12 shadow-2xl space-y-6">
+                
+                <h3 class="text-2xl font-semibold text-primary mb-6 border-b border-outline/30 pb-3">Personal Details</h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <input type="text" name="first_name" placeholder="First Name" required
+                           class="px-5 py-3 rounded-xl bg-background text-on-background border border-outline/50 focus:outline-none focus:ring-2 focus:ring-primary placeholder-gray-500 transition-all duration-300">
+                    
+                    <input type="text" name="last_name" placeholder="Last Name" required
+                           class="px-5 py-3 rounded-xl bg-background text-on-background border border-outline/50 focus:outline-none focus:ring-2 focus:ring-primary placeholder-gray-500 transition-all duration-300">
+                    
+                    <input type="email" name="email" placeholder="Email Address" required
+                           class="px-5 py-3 rounded-xl bg-background text-on-background border border-outline/50 focus:outline-none focus:ring-2 focus:ring-primary placeholder-gray-500 transition-all duration-300">
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <input type="tel" name="phone_number" placeholder="Phone Number"
+                           class="px-5 py-3 rounded-xl bg-background text-on-background border border-outline/50 focus:outline-none focus:ring-2 focus:ring-primary placeholder-gray-500 transition-all duration-300">
+                    
+                    <input type="text" name="organization" placeholder="Organization (Optional)"
+                           class="px-5 py-3 rounded-xl bg-background text-on-background border border-outline/50 focus:outline-none focus:ring-2 focus:ring-primary placeholder-gray-500 transition-all duration-300">
+                    
+                    <select name="preferred_contact" required
+                            class="px-5 py-3 rounded-xl bg-background text-on-background border border-outline/50 focus:outline-none focus:ring-2 focus:ring-primary transition-all duration-300 appearance-none">
+                        <option value="">Preferred Contact Method</option>
+                        <option value="Email">Email</option>
+                        <option value="Phone">Phone</option>
+                        <option value="Video Call">Video Call</option>
+                    </select>
+                </div>
+                
+                <h3 class="text-2xl font-semibold text-primary mb-6 border-b border-outline/30 pb-3 pt-6">Inquiry Details</h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <select name="inquiry_type" required
+                            class="px-5 py-3 rounded-xl bg-background text-on-background border border-outline/50 focus:outline-none focus:ring-2 focus:ring-primary transition-all duration-300 appearance-none">
+                        <option value="">Type of Inquiry</option>
+                        <option value="Partnership">Partnership/Collaboration</option>
+                        <option value="Print Order">Print Order/Licensing</option>
+                        <option value="Technical Support">Technical Support</option>
+                        <option value="General Question">General Question</option>
+                        <option value="Commission">Commission Project</option>
+                    </select>
+
+                    <input type="text" name="image_reference" placeholder="Specific Image Reference (Optional)"
+                           class="px-5 py-3 rounded-xl bg-background text-on-background border border-outline/50 focus:outline-none focus:ring-2 focus:ring-primary placeholder-gray-500 transition-all duration-300">
+                    
+                    <select name="budget_range"
+                            class="px-5 py-3 rounded-xl bg-background text-on-background border border-outline/50 focus:outline-none focus:ring-2 focus:ring-primary transition-all duration-300 appearance-none">
+                        <option value="">Budget Range (If applicable)</option>
+                        <option value="<500">$500 or less</option>
+                        <option value="500-2000">$500 - $2,000</option>
+                        <option value="2000-5000">$2,000 - $5,000</option>
+                        <option value=">5000">$5,000+</option>
+                    </select>
+                </div>
+
+                <div>
+                    <textarea name="message" rows="5" placeholder="Your detailed message or request (1000 character limit)" maxlength="1000" required
+                              class="w-full px-5 py-3 rounded-xl bg-background text-on-background border border-outline/50 focus:outline-none focus:ring-2 focus:ring-primary placeholder-gray-500 transition-all duration-300"></textarea>
+                </div>
+
+                <div class="pt-2">
+                    <label class="block text-on-surface/80 mb-2">Priority Level:</label>
+                    <div class="flex flex-wrap gap-4">
+                        <label class="flex items-center space-x-2">
+                            <input type="radio" name="priority" value="Low" class="text-primary focus:ring-primary" checked>
+                            <span class="text-on-surface/80">Low</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="radio" name="priority" value="Medium" class="text-primary focus:ring-primary">
+                            <span class="text-on-surface/80">Medium</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="radio" name="priority" value="High" class="text-primary focus:ring-primary">
+                            <span class="text-on-surface/80">High</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="pt-4">
+                    <label class="flex items-center space-x-3">
+                        <input type="checkbox" name="newsletter" value="Yes" class="w-5 h-5 text-primary rounded border-outline/50 focus:ring-primary">
+                        <span class="text-on-surface/80">Yes, subscribe me to the AstroVue weekly newsletter.</span>
+                    </label>
+                </div>
+
+                <div class="pt-6">
+                    <button type="submit"
+                            class="w-full px-8 py-4 bg-primary text-on-primary font-bold text-lg rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-[1.01]">
+                        Send Full Inquiry
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <footer class="bg-surface/90 border-t border-outline/20 py-4 text-center">
+        <p class="text-on-surface/50 text-sm">&copy; 2025 AstroVue. All rights reserved.</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons(); // Render Lucide icons
+        });
+    </script>
+</body>
+</html>
